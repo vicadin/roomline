@@ -2,7 +2,7 @@
 
 Minimalist meeting room booking interface for a `09:00-18:00` working day. Built with **Vue 3**, **TypeScript**, and **Tailwind CSS**.
 
-- Live demo:
+- Live demo: <https://vicadin.github.io/roomline/>
 
 ## Quick Start
 
@@ -15,10 +15,11 @@ Open `http://localhost:3000`.
 
 ### Scripts
 
-- `npm run dev` — start dev server
-- `npm run build` — build for production (`dist/`)
-- `npm run preview` — preview production build
-- `npm run format` / `npm run format:check` — Prettier formatting
+- `npm run dev` - start dev server
+- `npm run build` - build for production (`dist/`)
+- `npm run preview` - preview production build
+- `npm run format` / `npm run format:check` - Prettier formatting
+- `npm run test` - run unit tests (Vitest)
 
 ## What Is Implemented
 
@@ -45,6 +46,14 @@ Open `http://localhost:3000`.
 3. Click **Simulate conflict** in the toolbar to inject a hidden concurrent booking on the mock server.
 4. Click **Book slot** — the mock server returns `409`, refreshes the timeline, and keeps your typed data intact.
 
+## Unit Tests
+
+Run all unit tests with `npm run test` (Vitest, 22 tests total):
+
+- `src/model/validation.test.ts` — business rules (`09:00–18:00`, min/max duration, overlaps, touching boundaries, past slots, self-exclusion on edit).
+- `src/api/mockBookingApi.test.ts` — CRUD persistence, validation (`400`), `404`, and `409 Conflict` handling in the mock API.
+- `src/composables/useBookings.test.ts` — stale-response race guard when switching dates quickly, `409` refresh, and graceful `404` delete.
+
 ## Project Structure
 
 ```text
@@ -63,3 +72,7 @@ To connect a real backend, replace `createMockBookingApi()` in `src/api/index.ts
 - **Mock API adapter vs. MSW/Express**: chosen so the app deploys cleanly to static GitHub Pages with no backend or Service Worker base-path issues.
 - **No Pinia**: a focused composable (`useBookings`) keeps state simple for a single resource.
 - **Out of scope**: multi-room switcher, authentication, recurring bookings, drag-to-resize on the timeline, and multi-timezone support.
+
+## Time Spent
+
+~5 hours (planning, UI & timeline, mock API, `409` recovery, accessibility & polish, CI workflow, tests, docs).
