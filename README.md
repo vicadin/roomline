@@ -2,7 +2,7 @@
 
 Minimalist meeting room booking interface for a `09:00-18:00` working day. Built with **Vue 3**, **TypeScript**, and **Tailwind CSS**.
 
-- Live demo: 
+- Live demo:
 
 ## Quick Start
 
@@ -63,4 +63,3 @@ To connect a real backend, replace `createMockBookingApi()` in `src/api/index.ts
 - **Mock API adapter vs. MSW/Express**: chosen so the app deploys cleanly to static GitHub Pages with no backend or Service Worker base-path issues.
 - **No Pinia**: a focused composable (`useBookings`) keeps state simple for a single resource.
 - **Out of scope**: multi-room switcher, authentication, recurring bookings, drag-to-resize on the timeline, and multi-timezone support.
-
