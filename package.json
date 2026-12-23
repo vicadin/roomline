@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@lucide/vue": "^1.96.0",
@@ -17,6 +19,7 @@
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/tsconfig": "^0.9.1",
+    "prettier": "3.10.3",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.4.5",
