@@ -146,7 +146,7 @@ async function handleSimulateConflict(): Promise<void> {
           />
         </section>
 
-        <div ref="formContainerRef">
+        <div ref="formContainerRef" class="lg:sticky lg:top-24">
           <BookingForm
             :mode="form.mode.value"
             :selected-date="selectedDate"
@@ -178,7 +178,7 @@ async function handleSimulateConflict(): Promise<void> {
       class="mx-auto mt-10 max-w-6xl border-t border-line px-4 py-6 text-xs text-ink-muted sm:px-6 lg:px-8"
     >
       <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-        <span>Roomline — Meeting Room Scheduler</span>
+        <span>Roomline - Meeting Room Scheduler</span>
         <span
           >Mock API backed by localStorage · All business rules validated client &amp; server
           side</span

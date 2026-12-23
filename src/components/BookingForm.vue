@@ -141,10 +141,7 @@ function applySuggestedTime(): void {
 </script>
 
 <template>
-  <aside
-    aria-label="Booking editor"
-    class="rounded-xl border border-line bg-surface p-5 sm:p-6 lg:sticky lg:top-24"
-  >
+  <aside aria-label="Booking editor" class="rounded-xl border border-line bg-surface p-5 sm:p-6">
     <div class="flex items-start justify-between gap-3">
       <div>
         <h2 class="font-display text-lg font-semibold text-ink">
