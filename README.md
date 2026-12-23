@@ -43,15 +43,15 @@ npm run dev
 1. Select today (with a future open slot) or tomorrow.
 2. Enter a title and pick an available slot.
 3. Click **Simulate conflict** in the toolbar to inject a hidden concurrent booking on the mock server.
-4. Click **Book slot** — the mock server returns `409`, refreshes the timeline, and keeps your typed data intact.
+4. Click **Book slot** - the mock server returns `409`, refreshes the timeline, and keeps your typed data intact.
 
 ## Unit Tests
 
 Run all unit tests with `npm run test` (Vitest, 22 tests total):
 
-- `src/model/validation.test.ts` — business rules (`09:00–18:00`, min/max duration, overlaps, touching boundaries, past slots, self-exclusion on edit).
-- `src/api/mockBookingApi.test.ts` — CRUD persistence, validation (`400`), `404`, and `409 Conflict` handling in the mock API.
-- `src/composables/useBookings.test.ts` — stale-response race guard when switching dates quickly, `409` refresh, and graceful `404` delete.
+- `src/model/validation.test.ts` - business rules (`09:00–18:00`, min/max duration, overlaps, touching boundaries, past slots, self-exclusion on edit).
+- `src/api/mockBookingApi.test.ts` - CRUD persistence, validation (`400`), `404`, and `409 Conflict` handling in the mock API.
+- `src/composables/useBookings.test.ts` - stale-response race guard when switching dates quickly, `409` refresh, and graceful `404` delete.
 
 ## Project Structure
 
