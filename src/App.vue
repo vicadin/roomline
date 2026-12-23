@@ -2,6 +2,7 @@
 import AppHeader from '@/components/AppHeader.vue';
 import ScheduleToolbar from '@/components/ScheduleToolbar.vue';
 import DayTimeline from '@/components/DayTimeline.vue';
+import BookingForm from '@/components/BookingForm.vue';
 
 </script>
 
@@ -32,6 +33,9 @@ import DayTimeline from '@/components/DayTimeline.vue';
         <section aria-label="Room schedule">
           <DayTimeline 
           />
+           <div ref="formContainerRef">
+          <BookingForm />
+        </div>
         </section>
 
       </div>
