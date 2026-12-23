@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppHeader from '@/components/AppHeader.vue';
 import ScheduleToolbar from '@/components/ScheduleToolbar.vue';
+import DayTimeline from '@/components/DayTimeline.vue';
 
 </script>
 
@@ -26,6 +27,14 @@ import ScheduleToolbar from '@/components/ScheduleToolbar.vue';
       </div>
 
       <ScheduleToolbar />
+
+      <div class="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section aria-label="Room schedule">
+          <DayTimeline 
+          />
+        </section>
+
+      </div>
 
     </main>
 
