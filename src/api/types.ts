@@ -1,7 +1,7 @@
 import type { Booking, BookingInput, BookingUpdateInput } from '@/model/booking';
 import type { ValidationIssue } from '@/model/validation';
 
-export type ApiErrorCode = 'VALIDATION_ERROR' | 'NOT_FOUND' | 'CONFLICT' | 'NETWORK_ERROR';
+export type ApiErrorCode = 'VALIDATION_ERROR' | 'NOT_FOUND' | 'CONFLICT';
 
 export interface ApiErrorOptions {
   status: number;

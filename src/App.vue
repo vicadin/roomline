@@ -10,7 +10,7 @@ import { useBookings } from '@/composables/useBookings';
 import { useClock } from '@/composables/useClock';
 import { getTotalBookedMinutes } from '@/model/booking';
 import { ROOM_META, ROOM_NAME, WORKDAY_END, WORKDAY_START } from '@/model/constants';
-import { formatDuration, formatLocalDate, shiftDate } from '@/utils/dateTime';
+import { formatDuration, formatLocalDate } from '@/utils/dateTime';
 
 const { now } = useClock();
 const todayDate = computed(() => formatLocalDate(now.value));
@@ -43,7 +43,6 @@ const form = useBookingForm({
   isLoading,
   loadError,
   conflictState,
-  serverError,
   now,
   clearFeedback,
   focusContainer: formContainerRef,
@@ -58,23 +57,18 @@ const totalBookedLabel = computed(() => {
 async function handleSubmit(): Promise<void> {
   if (!form.validation.value.valid) return;
 
-  if (form.mode.value === 'edit' && form.editingBookingId.value) {
-    const outcome = await updateBooking(form.editingBookingId.value, {
-      date: selectedDate.value,
-      start: form.start.value,
-      end: form.end.value,
-      title: form.title.value,
-    });
-    if (outcome.ok) form.resetToCreate();
-    return;
-  }
-
-  const outcome = await createBooking({
+  const payload = {
     date: selectedDate.value,
     start: form.start.value,
     end: form.end.value,
     title: form.title.value,
-  });
+  };
+
+  const outcome =
+    form.mode.value === 'edit' && form.editingBookingId.value
+      ? await updateBooking(form.editingBookingId.value, payload)
+      : await createBooking(payload);
+
   // On 409 conflict: keep draft inputs intact so the user can adjust and retry.
   if (outcome.ok) form.resetToCreate();
 }
@@ -127,8 +121,6 @@ async function handleSimulateConflict(): Promise<void> {
         :is-editing="form.mode.value === 'edit'"
         :is-simulating-conflict="isSimulatingConflict"
         @update:selected-date="selectedDate = $event"
-        @shift-date="selectedDate = shiftDate(selectedDate, $event)"
-        @go-today="selectedDate = todayDate"
         @simulate-conflict="handleSimulateConflict"
       />
 
@@ -146,6 +138,7 @@ async function handleSimulateConflict(): Promise<void> {
             :is-loading="isLoading"
             :is-refreshing="isRefreshing"
             :load-error="loadError"
+            :is-past-day="form.isPastDay.value"
             :now="now"
             @select-slot="form.selectSlot"
             @select-booking="form.startEdit"
@@ -167,6 +160,7 @@ async function handleSimulateConflict(): Promise<void> {
             :server-error="serverError"
             :is-submitting="isSubmitting"
             :is-deleting="isDeleting"
+            :is-past-day="form.isPastDay.value"
             :now="now"
             @update:start="form.setStart"
             @update:end="form.setEnd"

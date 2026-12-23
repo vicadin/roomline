@@ -10,6 +10,7 @@ import {
   MAX_DURATION_MINUTES,
   MAX_TITLE_LENGTH,
   MIN_DURATION_MINUTES,
+  SLOT_STEP_MINUTES,
   WORKDAY_END,
   WORKDAY_END_MINUTES,
   WORKDAY_START,
@@ -203,13 +204,7 @@ export function validateBooking(
       field: 'start',
       message: `Start time has already passed (now ${formatMinutesToTime(nowMinutes)}).`,
     });
-  } else if (
-    input.date === todayStr &&
-    endMin <= nowMinutes &&
-    isEditing &&
-    endChanged &&
-    !issues.some((i) => i.code === 'PAST_TIME')
-  ) {
+  } else if (input.date === todayStr && endMin <= nowMinutes && isEditing && endChanged) {
     issues.push({
       code: 'PAST_TIME',
       field: 'end',
@@ -235,6 +230,36 @@ export function validateBooking(
   };
 }
 
+export interface FindAvailableSlotOptions {
+  fromMinutes?: number;
+  durations: readonly number[];
+  excludeId?: string;
+  now?: Date;
+}
+
+export function findFirstAvailableSlot(
+  dateStr: string,
+  existingBookings: Booking[],
+  options: FindAvailableSlotOptions,
+): { start: string; end: string } | null {
+  const fromMinutes = Math.max(WORKDAY_START_MINUTES, options.fromMinutes ?? WORKDAY_START_MINUTES);
+
+  for (const duration of options.durations) {
+    for (let s = fromMinutes; s + duration <= WORKDAY_END_MINUTES; s += SLOT_STEP_MINUTES) {
+      const start = formatMinutesToTime(s);
+      const end = formatMinutesToTime(s + duration);
+      if (options.now && isPastSlot(dateStr, start, options.now)) continue;
+      if (
+        !findConflictingBooking({ date: dateStr, start, end }, existingBookings, options.excludeId)
+      ) {
+        return { start, end };
+      }
+    }
+  }
+
+  return null;
+}
+
 export function suggestNextAvailableSlot(
   dateStr: string,
   existingBookings: Booking[],
@@ -245,20 +270,15 @@ export function suggestNextAvailableSlot(
   let earliest = WORKDAY_START_MINUTES;
 
   if (dateStr === todayStr) {
-    const currentMin = getMinutesOfDay(now);
-    const roundedUp = Math.ceil(currentMin / 30) * 30;
+    const roundedUp = Math.ceil(getMinutesOfDay(now) / SLOT_STEP_MINUTES) * SLOT_STEP_MINUTES;
     earliest = Math.max(WORKDAY_START_MINUTES, roundedUp);
   }
 
-  for (const duration of [preferredDuration, MIN_DURATION_MINUTES]) {
-    for (let s = earliest; s + duration <= WORKDAY_END_MINUTES; s += 30) {
-      const start = formatMinutesToTime(s);
-      const end = formatMinutesToTime(s + duration);
-      if (!findConflictingBooking({ date: dateStr, start, end }, existingBookings)) {
-        return { start, end };
-      }
-    }
-  }
+  const found = findFirstAvailableSlot(dateStr, existingBookings, {
+    fromMinutes: earliest,
+    durations: [preferredDuration, MIN_DURATION_MINUTES],
+  });
+  if (found) return found;
 
   const fallbackStart = Math.min(earliest, WORKDAY_END_MINUTES - MIN_DURATION_MINUTES);
   const fallbackEnd = Math.min(fallbackStart + preferredDuration, WORKDAY_END_MINUTES);

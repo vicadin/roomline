@@ -75,6 +75,15 @@ export function useBookings(options: UseBookingsOptions = {}) {
     serverError.value = null;
   }
 
+  async function handleConflict(err: ApiError): Promise<SaveBookingOutcome> {
+    conflictState.value = {
+      message: err.message,
+      conflictingBooking: err.conflictingBooking,
+    };
+    await fetchBookings(selectedDate.value, 'refresh');
+    return { ok: false, conflict: true };
+  }
+
   async function fetchBookings(
     date: string,
     mode: 'initial' | 'refresh' = 'initial',
@@ -89,7 +98,6 @@ export function useBookings(options: UseBookingsOptions = {}) {
 
     try {
       const items = await api.getBookings(date);
-      // ignore stale responses if the user switched dates before this request settled
       if (requestId !== activeRequestId) return;
       bookings.value = sortBookings(items);
       loadError.value = null;
@@ -136,12 +144,7 @@ export function useBookings(options: UseBookingsOptions = {}) {
       return { ok: true, booking: created };
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        conflictState.value = {
-          message: err.message,
-          conflictingBooking: err.conflictingBooking,
-        };
-        await fetchBookings(selectedDate.value, 'refresh');
-        return { ok: false, conflict: true };
+        return handleConflict(err);
       }
 
       serverError.value =
@@ -169,12 +172,7 @@ export function useBookings(options: UseBookingsOptions = {}) {
       return { ok: true, booking: updated };
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        conflictState.value = {
-          message: err.message,
-          conflictingBooking: err.conflictingBooking,
-        };
-        await fetchBookings(selectedDate.value, 'refresh');
-        return { ok: false, conflict: true };
+        return handleConflict(err);
       }
 
       if (err instanceof ApiError && err.status === 404) {
@@ -258,6 +256,5 @@ export function useBookings(options: UseBookingsOptions = {}) {
     updateBooking,
     deleteBooking,
     simulateConcurrentBooking,
-    showToast,
   };
 }

@@ -4,13 +4,13 @@ import {
   type BookingInput,
   type BookingUpdateInput,
 } from '@/model/booking';
+import { MIN_DURATION_MINUTES } from '@/model/constants';
 import {
-  MIN_DURATION_MINUTES,
-  WORKDAY_END_MINUTES,
-  WORKDAY_START_MINUTES,
-} from '@/model/constants';
-import { findConflictingBooking, validateBooking } from '@/model/validation';
-import { formatLocalDate, formatMinutesToTime, shiftDate } from '@/utils/dateTime';
+  findConflictingBooking,
+  findFirstAvailableSlot,
+  validateBooking,
+} from '@/model/validation';
+import { formatLocalDate, shiftDate } from '@/utils/dateTime';
 import { ApiError, type BookingApiClient } from './types';
 
 const STORAGE_KEY = 'roomline.bookings.v1';
@@ -27,6 +27,17 @@ function createId(): string {
     return crypto.randomUUID();
   }
   return `bk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function buildBookingRecord(id: string, input: BookingInput): Booking {
+  const trimmedTitle = input.title?.trim();
+  return {
+    id,
+    date: input.date,
+    start: input.start,
+    end: input.end,
+    ...(trimmedTitle ? { title: trimmedTitle } : {}),
+  };
 }
 
 function buildSeedBookings(today: Date): Booking[] {
@@ -167,15 +178,7 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
         throwForValidationIssues(validation);
       }
 
-      const trimmedTitle = input.title?.trim();
-      const created: Booking = {
-        id: createId(),
-        date: input.date,
-        start: input.start,
-        end: input.end,
-        ...(trimmedTitle ? { title: trimmedTitle } : {}),
-      };
-
+      const created = buildBookingRecord(createId(), input);
       saveStore([...items, created]);
       return { ...created };
     },
@@ -212,15 +215,7 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
         throwForValidationIssues(validation);
       }
 
-      const trimmedTitle = nextInput.title?.trim();
-      const updated: Booking = {
-        id: existing.id,
-        date: nextInput.date,
-        start: nextInput.start,
-        end: nextInput.end,
-        ...(trimmedTitle ? { title: trimmedTitle } : {}),
-      };
-
+      const updated = buildBookingRecord(existing.id, nextInput);
       const nextStore = [...items];
       nextStore[index] = updated;
       saveStore(nextStore);
@@ -249,6 +244,7 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
       await delay(100);
       const items = loadStore();
 
+      // Prefer the exact slot the user is about to submit so the next save triggers a real 409.
       const preferredConflict = findConflictingBooking(
         { date, start: preferredStart, end: preferredEnd },
         items,
@@ -258,21 +254,12 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
       let targetEnd = preferredEnd;
 
       if (preferredConflict || targetStart >= targetEnd) {
-        let found = false;
-        for (const duration of [60, MIN_DURATION_MINUTES]) {
-          for (let m = WORKDAY_START_MINUTES; m + duration <= WORKDAY_END_MINUTES; m += 30) {
-            const s = formatMinutesToTime(m);
-            const e = formatMinutesToTime(m + duration);
-            if (!findConflictingBooking({ date, start: s, end: e }, items)) {
-              targetStart = s;
-              targetEnd = e;
-              found = true;
-              break;
-            }
-          }
-          if (found) break;
-        }
-        if (!found) return null;
+        const fallback = findFirstAvailableSlot(date, items, {
+          durations: [60, MIN_DURATION_MINUTES],
+        });
+        if (!fallback) return null;
+        targetStart = fallback.start;
+        targetEnd = fallback.end;
       }
 
       const injected: Booking = {

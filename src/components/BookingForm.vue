@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { AlertCircle, Loader2, Trash2 } from '@lucide/vue';
+import { AlertCircle, AlertTriangle, Loader2, Trash2 } from '@lucide/vue';
+import type { ConflictState } from '@/composables/useBookings';
 import {
   formatPresetLabel,
   getEndTimeOptions,
   getStartTimeOptions,
   type Booking,
 } from '@/model/booking';
-import { DURATION_PRESETS, MAX_TITLE_LENGTH, WORKDAY_END_MINUTES } from '@/model/constants';
-import { isPastDate, isPastSlot, type ValidationResult } from '@/model/validation';
+import {
+  DURATION_PRESETS,
+  MAX_DURATION_MINUTES,
+  MAX_TITLE_LENGTH,
+  MIN_DURATION_MINUTES,
+  WORKDAY_END_MINUTES,
+} from '@/model/constants';
+import { findFirstAvailableSlot, isPastSlot, type ValidationResult } from '@/model/validation';
 import { formatDuration, formatFullDate, parseTimeToMinutes } from '@/utils/dateTime';
 
 const props = defineProps<{
@@ -20,9 +27,11 @@ const props = defineProps<{
   title: string;
   editingBooking: Booking | null;
   validation: ValidationResult;
+  conflictState: ConflictState | null;
   serverError: string | null;
   isSubmitting: boolean;
   isDeleting: boolean;
+  isPastDay: boolean;
   now: Date;
 }>();
 
@@ -37,7 +46,6 @@ const emit = defineEmits<{
 }>();
 
 const confirmDeleteOpen = ref(false);
-const hasAttemptedSubmit = ref(false);
 
 const startOptions = getStartTimeOptions();
 const endOptions = getEndTimeOptions();
@@ -46,11 +54,9 @@ watch(
   () => [props.mode, props.editingBooking?.id],
   () => {
     confirmDeleteOpen.value = false;
-    hasAttemptedSubmit.value = false;
   },
 );
 
-const isPastDay = computed(() => isPastDate(props.selectedDate, props.now));
 const fullDateLabel = computed(() => formatFullDate(props.selectedDate));
 
 const startMinutes = computed(() => parseTimeToMinutes(props.start));
@@ -66,17 +72,13 @@ const durationLabel = computed(() => {
   return formatDuration(durationMinutes.value);
 });
 
-const isDateReadOnly = computed(() => props.mode === 'create' && isPastDay.value);
+const isDateReadOnly = computed(() => props.mode === 'create' && props.isPastDay);
 
 const startIssue = computed(() => props.validation.issues.find((i) => i.field === 'start'));
 const endIssue = computed(() => props.validation.issues.find((i) => i.field === 'end'));
 const titleIssue = computed(() => props.validation.issues.find((i) => i.field === 'title'));
 const formIssues = computed(() =>
   props.validation.issues.filter((i) => i.field === 'form' || i.field === 'date'),
-);
-
-const showValidationErrors = computed(
-  () => hasAttemptedSubmit.value || props.validation.issues.length > 0,
 );
 
 const isUnchangedEdit = computed(() => {
@@ -107,13 +109,34 @@ function isPresetDisabled(minutes: number): boolean {
   return startMinutes.value + minutes > WORKDAY_END_MINUTES;
 }
 
-function onSubmit(): void {
-  hasAttemptedSubmit.value = true;
-  emit('submit');
-}
-
 function onConfirmDelete(): void {
   emit('delete');
+}
+
+const suggestedAlternative = computed<{ start: string; end: string } | null>(() => {
+  const conflict = props.conflictState?.conflictingBooking;
+  if (!conflict) return null;
+
+  const conflictEnd = parseTimeToMinutes(conflict.end);
+  const desired =
+    durationMinutes.value >= MIN_DURATION_MINUTES && durationMinutes.value <= MAX_DURATION_MINUTES
+      ? durationMinutes.value
+      : 60;
+  const excludeId = props.mode === 'edit' ? props.editingBooking?.id : undefined;
+
+  return findFirstAvailableSlot(props.selectedDate, props.bookings, {
+    fromMinutes: conflictEnd,
+    durations: [desired, MIN_DURATION_MINUTES],
+    excludeId,
+    now: props.now,
+  });
+});
+
+function applySuggestedTime(): void {
+  const suggestion = suggestedAlternative.value;
+  if (!suggestion) return;
+  emit('update:start', suggestion.start);
+  emit('update:end', suggestion.end);
 }
 </script>
 
@@ -142,7 +165,6 @@ function onConfirmDelete(): void {
       </button>
     </div>
 
-    <!-- Past Date Notice -->
     <div
       v-if="isDateReadOnly"
       role="status"
@@ -153,7 +175,33 @@ function onConfirmDelete(): void {
     </div>
 
     <div
-      v-if="serverError"
+      v-if="conflictState"
+      role="alert"
+      aria-live="assertive"
+      class="mt-4 rounded-lg border border-danger-border bg-danger-soft p-3.5 text-sm text-danger"
+    >
+      <div class="flex items-start gap-2.5">
+        <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div class="min-w-0">
+          <p class="font-semibold">Time slot was just taken (409 Conflict)</p>
+          <p class="mt-1 text-red-800/90">
+            {{ conflictState.message }} The schedule has been refreshed and your inputs were kept so
+            you can adjust the time.
+          </p>
+          <button
+            v-if="suggestedAlternative"
+            type="button"
+            class="mt-2.5 inline-flex items-center rounded-md border border-danger-border bg-surface px-2.5 py-1 text-xs font-medium text-danger transition-colors hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2"
+            @click="applySuggestedTime"
+          >
+            Shift to {{ suggestedAlternative.start }}–{{ suggestedAlternative.end }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-if="serverError && !conflictState"
       role="alert"
       class="mt-4 flex items-start gap-2.5 rounded-lg border border-danger-border bg-danger-soft p-3.5 text-sm text-danger"
     >
@@ -161,7 +209,7 @@ function onConfirmDelete(): void {
       <p>{{ serverError }}</p>
     </div>
 
-    <form class="mt-5 space-y-5" novalidate @submit.prevent="onSubmit">
+    <form class="mt-5 space-y-5" novalidate @submit.prevent="emit('submit')">
       <div>
         <div class="flex items-baseline justify-between gap-2">
           <label for="booking-title" class="text-sm font-medium text-ink"> Meeting title </label>
@@ -239,11 +287,7 @@ function onConfirmDelete(): void {
         </div>
       </div>
 
-      <div
-        v-if="showValidationErrors && (startIssue || endIssue)"
-        aria-live="polite"
-        class="space-y-1.5"
-      >
+      <div v-if="startIssue || endIssue" aria-live="polite" class="space-y-1.5">
         <p
           v-if="startIssue"
           id="start-error"
@@ -289,11 +333,7 @@ function onConfirmDelete(): void {
         </div>
       </div>
 
-      <div
-        v-if="showValidationErrors && formIssues.length > 0"
-        aria-live="polite"
-        class="space-y-1.5"
-      >
+      <div v-if="formIssues.length > 0 && !conflictState" aria-live="polite" class="space-y-1.5">
         <p
           v-for="issue in formIssues"
           :key="`${issue.code}-${issue.field}`"
@@ -350,7 +390,7 @@ function onConfirmDelete(): void {
       >
         <p class="text-sm font-medium text-ink">Delete this booking?</p>
         <p class="mt-0.5 text-xs text-ink-secondary">
-          {{ start }}–{{ end }} will become available immediately.
+          {{ start }}-{{ end }} will become available immediately.
         </p>
         <div class="mt-3 flex items-center gap-2">
           <button

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { AlertCircle, CalendarPlus, RefreshCw } from '@lucide/vue';
+import type { Booking } from '@/model/booking';
 import { SLOT_STEP_MINUTES, WORKDAY_END_MINUTES, WORKDAY_START_MINUTES } from '@/model/constants';
+import { intervalsOverlap, isPastSlot } from '@/model/validation';
 import {
   formatDuration,
   formatLocalDate,
@@ -16,7 +18,7 @@ const GRID_HEIGHT = TOTAL_SLOTS * SLOT_HEIGHT;
 
 const props = defineProps<{
   selectedDate: string;
-  bookings: any[];
+  bookings: Booking[];
   selectedBookingId: string | null;
   draftStart: string;
   draftEnd: string;
@@ -26,25 +28,50 @@ const props = defineProps<{
   isLoading: boolean;
   isRefreshing: boolean;
   loadError: string | null;
+  isPastDay: boolean;
   now: Date;
 }>();
 
 const emit = defineEmits<{
   (e: 'select-slot', start: string): void;
-  (e: 'select-booking', booking: any): void;
+  (e: 'select-booking', booking: Booking): void;
   (e: 'retry'): void;
 }>();
 
+function getBlockMetrics(startMin: number, endMin: number): { top: number; height: number } {
+  const clampedStart = Math.max(WORKDAY_START_MINUTES, startMin);
+  const clampedEnd = Math.min(WORKDAY_END_MINUTES, endMin);
+  const rawTop = ((clampedStart - WORKDAY_START_MINUTES) / SLOT_STEP_MINUTES) * SLOT_HEIGHT;
+  const rawHeight = ((clampedEnd - clampedStart) / SLOT_STEP_MINUTES) * SLOT_HEIGHT;
+  return {
+    top: rawTop + 2,
+    height: Math.max(rawHeight - 4, 28),
+  };
+}
+
 const slots = computed(() => {
-  const list: Array<{ time: string; minutes: number; isHour: boolean; isPast: boolean }> = [];
+  const list: Array<{
+    time: string;
+    minutes: number;
+    isHour: boolean;
+    isPast: boolean;
+    isCovered: boolean;
+  }> = [];
   for (let i = 0; i < TOTAL_SLOTS; i++) {
     const minutes = WORKDAY_START_MINUTES + i * SLOT_STEP_MINUTES;
+    const slotEnd = minutes + SLOT_STEP_MINUTES;
     const time = formatMinutesToTime(minutes);
+    const isCovered = props.bookings.some((b) => {
+      const bs = parseTimeToMinutes(b.start);
+      const be = parseTimeToMinutes(b.end);
+      return intervalsOverlap(minutes, slotEnd, bs, be);
+    });
     list.push({
       time,
       minutes,
       isHour: minutes % 60 === 0,
-      isPast: false,
+      isPast: isPastSlot(props.selectedDate, time, props.now),
+      isCovered,
     });
   }
   return list;
@@ -65,16 +92,14 @@ const bookingBlocks = computed(() => {
   return props.bookings.map((booking) => {
     const startMin = parseTimeToMinutes(booking.start);
     const endMin = parseTimeToMinutes(booking.end);
-    const clampedStart = Math.max(WORKDAY_START_MINUTES, startMin);
-    const clampedEnd = Math.min(WORKDAY_END_MINUTES, endMin);
     const durationMin = Math.max(0, endMin - startMin);
-    const top = ((clampedStart - WORKDAY_START_MINUTES) / SLOT_STEP_MINUTES) * SLOT_HEIGHT;
-    const height = ((clampedEnd - clampedStart) / SLOT_STEP_MINUTES) * SLOT_HEIGHT;
-    const isPastBooking = false || (isToday.value && endMin <= getMinutesOfDay(props.now));
+    const { top, height } = getBlockMetrics(startMin, endMin);
+    const isPastBooking =
+      props.isPastDay || (isToday.value && endMin <= getMinutesOfDay(props.now));
     return {
       booking,
-      top: top + 2,
-      height: Math.max(height - 4, 28),
+      top,
+      height,
       durationMin,
       isCompact: durationMin <= 30,
       isPastBooking,
@@ -101,28 +126,21 @@ const draftPreview = computed(() => {
     }
   }
 
+  const { top, height } = getBlockMetrics(startMin, endMin);
   return {
-    top: ((clampedStart - WORKDAY_START_MINUTES) / SLOT_STEP_MINUTES) * SLOT_HEIGHT + 2,
-    height: Math.max(((clampedEnd - clampedStart) / SLOT_STEP_MINUTES) * SLOT_HEIGHT - 4, 28),
+    top,
+    height,
     label: props.draftTitle.trim() || 'New booking',
     range: `${props.draftStart}–${props.draftEnd}`,
     duration: formatDuration(endMin - startMin),
     isCompact: endMin - startMin <= 30,
   };
 });
-
-function isRangeCovered(slotStartMinutes: number): boolean {
-  const slotEnd = slotStartMinutes + SLOT_STEP_MINUTES;
-  return props.bookings.some((b) => {
-    const bs = parseTimeToMinutes(b.start);
-    const be = parseTimeToMinutes(b.end);
-    return slotStartMinutes < be && slotEnd > bs;
-  });
-}
 </script>
 
 <template>
   <div class="overflow-hidden rounded-xl border border-line bg-surface">
+    <!-- Subtle refreshing strip during background 409 sync -->
     <div
       v-if="isRefreshing"
       role="status"
@@ -172,7 +190,8 @@ function isRangeCovered(slotStartMinutes: number): boolean {
       >
         <span class="flex items-center gap-2">
           <CalendarPlus class="h-4 w-4 text-ink-muted shrink-0" aria-hidden="true" />
-          <span>No bookings were recorded on this past date.</span>
+          <span v-if="isPastDay">No bookings were recorded on this past date.</span>
+          <span v-else>No bookings for this date yet — select any open time slot to reserve.</span>
         </span>
       </div>
 
@@ -183,11 +202,11 @@ function isRangeCovered(slotStartMinutes: number): boolean {
               v-for="(slot, idx) in slots"
               :key="slot.time"
               type="button"
-              :disabled="slot.isPast || isRangeCovered(slot.minutes)"
+              :disabled="slot.isPast || slot.isCovered"
               :aria-label="
                 slot.isPast
                   ? `${slot.time} unavailable (in the past)`
-                  : isRangeCovered(slot.minutes)
+                  : slot.isCovered
                     ? `${slot.time} already booked`
                     : `Book starting at ${slot.time}`
               "
@@ -197,7 +216,7 @@ function isRangeCovered(slotStartMinutes: number): boolean {
                 slot.isHour ? 'border-line' : 'border-dashed border-line/70',
                 slot.isPast
                   ? 'past-slot-hatch cursor-not-allowed'
-                  : isRangeCovered(slot.minutes)
+                  : slot.isCovered
                     ? 'cursor-default'
                     : 'cursor-pointer hover:bg-accent-soft/60',
               ]"
@@ -207,6 +226,7 @@ function isRangeCovered(slotStartMinutes: number): boolean {
               }"
               @click="emit('select-slot', slot.time)"
             >
+              <!-- Left time rail label -->
               <span
                 class="pointer-events-none absolute -left-16 -top-2.5 w-14 pr-2.5 text-right font-mono text-xs tabular-nums sm:-left-20 sm:w-18"
                 :class="slot.isHour ? 'font-medium text-ink-secondary' : 'text-ink-muted/65'"
@@ -215,7 +235,7 @@ function isRangeCovered(slotStartMinutes: number): boolean {
               </span>
 
               <span
-                v-if="!slot.isPast && !isRangeCovered(slot.minutes)"
+                v-if="!slot.isPast && !slot.isCovered"
                 class="pointer-events-none ml-3 mt-2 text-xs font-medium text-accent opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
               >
                 + Book from {{ slot.time }}

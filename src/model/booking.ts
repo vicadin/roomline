@@ -33,28 +33,20 @@ export function formatPresetLabel(minutes: number): string {
   return `${minutes}m`;
 }
 
-export function getStartTimeOptions(): string[] {
+function getTimeOptions(fromMinutes: number, toMinutes: number): string[] {
   const options: string[] = [];
-  for (
-    let m = WORKDAY_START_MINUTES;
-    m <= WORKDAY_END_MINUTES - MIN_DURATION_MINUTES;
-    m += SLOT_STEP_MINUTES
-  ) {
+  for (let m = fromMinutes; m <= toMinutes; m += SLOT_STEP_MINUTES) {
     options.push(formatMinutesToTime(m));
   }
   return options;
 }
 
+export function getStartTimeOptions(): string[] {
+  return getTimeOptions(WORKDAY_START_MINUTES, WORKDAY_END_MINUTES - MIN_DURATION_MINUTES);
+}
+
 export function getEndTimeOptions(): string[] {
-  const options: string[] = [];
-  for (
-    let m = WORKDAY_START_MINUTES + MIN_DURATION_MINUTES;
-    m <= WORKDAY_END_MINUTES;
-    m += SLOT_STEP_MINUTES
-  ) {
-    options.push(formatMinutesToTime(m));
-  }
-  return options;
+  return getTimeOptions(WORKDAY_START_MINUTES + MIN_DURATION_MINUTES, WORKDAY_END_MINUTES);
 }
 
 export function sortBookings(bookings: Booking[]): Booking[] {

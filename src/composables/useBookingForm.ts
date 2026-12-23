@@ -16,7 +16,6 @@ export interface UseBookingFormOptions {
   isLoading: Ref<boolean>;
   loadError: Ref<string | null>;
   conflictState: Ref<ConflictState | null>;
-  serverError: Ref<string | null>;
   now: Ref<Date>;
   clearFeedback: () => void;
   focusContainer?: Ref<HTMLElement | null>;
@@ -29,7 +28,6 @@ export function useBookingForm(options: UseBookingFormOptions) {
     isLoading,
     loadError,
     conflictState,
-    serverError,
     now,
     clearFeedback,
     focusContainer,
@@ -94,7 +92,9 @@ export function useBookingForm(options: UseBookingFormOptions) {
       if (window.innerWidth < 1024) {
         focusContainer?.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
-      const titleInput = document.getElementById('booking-title') as HTMLInputElement | null;
+      const titleInput =
+        focusContainer?.value?.querySelector<HTMLInputElement>('#booking-title') ??
+        document.querySelector<HTMLInputElement>('#booking-title');
       if (titleInput && !titleInput.disabled) {
         titleInput.focus({ preventScroll: true });
       }
@@ -188,9 +188,7 @@ export function useBookingForm(options: UseBookingFormOptions) {
   });
 
   watch([start, end], () => {
-    if (serverError.value) {
-      serverError.value = null;
-    }
+    clearFeedback();
   });
 
   return {
