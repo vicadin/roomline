@@ -3,6 +3,7 @@
 Minimalist meeting room booking interface for a `09:00-18:00` working day. Built with **Vue 3**, **TypeScript**, and **Tailwind CSS**.
 
 - Live demo: <https://vicadin.github.io/roomline/>
+- AI collaboration log: [`AI_DIALOG.md`](./AI_DIALOG.md)
 
 ## Quick Start
 
@@ -10,8 +11,6 @@ Minimalist meeting room booking interface for a `09:00-18:00` working day. Built
 npm install
 npm run dev
 ```
-
-Open `http://localhost:3000`.
 
 ### Scripts
 
