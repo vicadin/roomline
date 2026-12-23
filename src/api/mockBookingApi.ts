@@ -4,8 +4,9 @@ import {
   type BookingInput,
   type BookingUpdateInput,
 } from '@/model/booking';
-import {validateBooking} from '@/model/validation';
-import {formatLocalDate, shiftDate} from '@/utils/dateTime';
+import {MIN_DURATION_MINUTES, WORKDAY_END_MINUTES, WORKDAY_START_MINUTES} from '@/model/constants';
+import {findConflictingBooking, validateBooking} from '@/model/validation';
+import {formatLocalDate, formatMinutesToTime, shiftDate} from '@/utils/dateTime';
 import {ApiError, type BookingApiClient} from './types';
 
 const STORAGE_KEY = 'roomline.bookings.v1';
@@ -236,5 +237,50 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
       saveStore(items.filter((b) => b.id !== id));
     },
 
+    async simulateConcurrentBooking(
+      date: string,
+      preferredStart: string,
+      preferredEnd: string,
+    ): Promise<Booking | null> {
+      await delay(100);
+      const items = loadStore();
+
+      const preferredConflict = findConflictingBooking(
+        {date, start: preferredStart, end: preferredEnd},
+        items,
+      );
+
+      let targetStart = preferredStart;
+      let targetEnd = preferredEnd;
+
+      if (preferredConflict || targetStart >= targetEnd) {
+        let found = false;
+        for (const duration of [60, MIN_DURATION_MINUTES]) {
+          for (let m = WORKDAY_START_MINUTES; m + duration <= WORKDAY_END_MINUTES; m += 30) {
+            const s = formatMinutesToTime(m);
+            const e = formatMinutesToTime(m + duration);
+            if (!findConflictingBooking({date, start: s, end: e}, items)) {
+              targetStart = s;
+              targetEnd = e;
+              found = true;
+              break;
+            }
+          }
+          if (found) break;
+        }
+        if (!found) return null;
+      }
+
+      const injected: Booking = {
+        id: createId(),
+        date,
+        start: targetStart,
+        end: targetEnd,
+        title: 'Teammate quick sync',
+      };
+
+      saveStore([...items, injected]);
+      return {...injected};
+    },
   };
 }

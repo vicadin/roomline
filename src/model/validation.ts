@@ -73,11 +73,32 @@ export function isPastSlot(dateStr: string, timeStr: string, now: Date = new Dat
   return minutes < getMinutesOfDay(now);
 }
 
+export function findConflictingBooking(
+  candidate: Pick<BookingInput, 'date' | 'start' | 'end'>,
+  existingBookings: Booking[],
+  excludeId?: string,
+): Booking | undefined {
+  const start = parseTimeToMinutes(candidate.start);
+  const end = parseTimeToMinutes(candidate.end);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end) {
+    return undefined;
+  }
+
+  return existingBookings.find((booking) => {
+    if (booking.id === excludeId) return false;
+    if (booking.date !== candidate.date) return false;
+    const otherStart = parseTimeToMinutes(booking.start);
+    const otherEnd = parseTimeToMinutes(booking.end);
+    if (!Number.isFinite(otherStart) || !Number.isFinite(otherEnd)) return false;
+    return intervalsOverlap(start, end, otherStart, otherEnd);
+  });
+}
+
 export function validateBooking(
   input: BookingInput,
   options: ValidateBookingOptions,
 ): ValidationResult {
-  const {excludeId, originalBooking, now = new Date()} = options;
+  const {existingBookings, excludeId, originalBooking, now = new Date()} = options;
   const issues: ValidationIssue[] = [];
   const todayStr = formatLocalDate(now);
   const nowMinutes = getMinutesOfDay(now);
@@ -196,14 +217,27 @@ export function validateBooking(
     });
   }
 
+  const conflictingBooking = findConflictingBooking(input, existingBookings, excludeId);
+  if (conflictingBooking) {
+    const label = conflictingBooking.title ? `"${conflictingBooking.title}"` : 'another booking';
+    issues.push({
+      code: 'OVERLAP',
+      field: 'form',
+      message: `Overlaps with ${label} (${conflictingBooking.start}–${conflictingBooking.end}).`,
+      conflictingBooking,
+    });
+  }
+
   return {
     valid: issues.length === 0,
     issues,
+    conflictingBooking,
   };
 }
 
 export function suggestNextAvailableSlot(
   dateStr: string,
+  existingBookings: Booking[],
   now: Date = new Date(),
   preferredDuration = 60,
 ): {start: string; end: string} {
@@ -214,6 +248,16 @@ export function suggestNextAvailableSlot(
     const currentMin = getMinutesOfDay(now);
     const roundedUp = Math.ceil(currentMin / 30) * 30;
     earliest = Math.max(WORKDAY_START_MINUTES, roundedUp);
+  }
+
+  for (const duration of [preferredDuration, MIN_DURATION_MINUTES]) {
+    for (let s = earliest; s + duration <= WORKDAY_END_MINUTES; s += 30) {
+      const start = formatMinutesToTime(s);
+      const end = formatMinutesToTime(s + duration);
+      if (!findConflictingBooking({date: dateStr, start, end}, existingBookings)) {
+        return {start, end};
+      }
+    }
   }
 
   const fallbackStart = Math.min(earliest, WORKDAY_END_MINUTES - MIN_DURATION_MINUTES);

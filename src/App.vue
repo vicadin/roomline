@@ -4,8 +4,9 @@ import AppHeader from '@/components/AppHeader.vue';
 import BookingForm from '@/components/BookingForm.vue';
 import DayTimeline from '@/components/DayTimeline.vue';
 import ScheduleToolbar from '@/components/ScheduleToolbar.vue';
+import ToastNotification from '@/components/ToastNotification.vue';
 import {useBookingForm} from '@/composables/useBookingForm';
-import { useBookings } from '@/composables/useBookings';
+import {useBookings} from '@/composables/useBookings';
 import {useClock} from '@/composables/useClock';
 import {getTotalBookedMinutes} from '@/model/booking';
 import {ROOM_META, ROOM_NAME, WORKDAY_END, WORKDAY_START} from '@/model/constants';
@@ -26,8 +27,11 @@ const {
   loadError,
   conflictState,
   serverError,
+  toast,
   clearFeedback,
+  dismissToast,
   retryLoad,
+  createBooking,
   updateBooking,
   deleteBooking,
   simulateConcurrentBooking,
@@ -38,6 +42,7 @@ const form = useBookingForm({
   bookings,
   isLoading,
   loadError,
+  conflictState,
   serverError,
   now,
   clearFeedback,
@@ -62,7 +67,16 @@ async function handleSubmit(): Promise<void> {
     });
     if (outcome.ok) form.resetToCreate();
     return;
-  } 
+  }
+
+  const outcome = await createBooking({
+    date: selectedDate.value,
+    start: form.start.value,
+    end: form.end.value,
+    title: form.title.value,
+  });
+  // On 409 conflict: keep draft inputs intact so the user can adjust and retry.
+  if (outcome.ok) form.resetToCreate();
 }
 
 async function handleDelete(): Promise<void> {
@@ -178,5 +192,6 @@ async function handleSimulateConflict(): Promise<void> {
       </div>
     </footer>
 
+    <ToastNotification :toast="toast" @dismiss="dismissToast" />
   </div>
 </template>

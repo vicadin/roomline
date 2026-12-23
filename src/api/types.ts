@@ -39,4 +39,9 @@ export interface BookingApiClient {
   createBooking(input: BookingInput): Promise<Booking>;
   updateBooking(id: string, patch: BookingUpdateInput): Promise<Booking>;
   deleteBooking(id: string): Promise<void>;
+  simulateConcurrentBooking?(
+    date: string,
+    preferredStart: string,
+    preferredEnd: string,
+  ): Promise<Booking | null>;
 }

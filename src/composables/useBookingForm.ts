@@ -2,17 +2,20 @@ import {computed, nextTick, ref, watch, type Ref} from 'vue';
 import type {Booking} from '@/model/booking';
 import {WORKDAY_END_MINUTES} from '@/model/constants';
 import {
+  findConflictingBooking,
   isPastDate,
   suggestNextAvailableSlot,
   validateBooking,
 } from '@/model/validation';
 import {formatMinutesToTime, parseTimeToMinutes} from '@/utils/dateTime';
+import type {ConflictState} from './useBookings';
 
 export interface UseBookingFormOptions {
   selectedDate: Ref<string>;
   bookings: Ref<Booking[]>;
   isLoading: Ref<boolean>;
   loadError: Ref<string | null>;
+  conflictState: Ref<ConflictState | null>;
   serverError: Ref<string | null>;
   now: Ref<Date>;
   clearFeedback: () => void;
@@ -25,6 +28,7 @@ export function useBookingForm(options: UseBookingFormOptions) {
     bookings,
     isLoading,
     loadError,
+    conflictState,
     serverError,
     now,
     clearFeedback,
@@ -67,11 +71,11 @@ export function useBookingForm(options: UseBookingFormOptions) {
     if (isLoading.value || loadError.value) return false;
     if (mode.value === 'create' && isPastDay.value) return false;
     if (mode.value === 'edit') return true;
-    return isDraftActive.value;
+    return isDraftActive.value || Boolean(conflictState.value);
   });
 
   function pickDefaultSlot(): void {
-    const suggestion = suggestNextAvailableSlot(selectedDate.value, bookings.value, now.value);
+    const suggestion = suggestNextAvailableSlot(selectedDate.value, bookings.value, now.value, 60);
     start.value = suggestion.start;
     end.value = suggestion.end;
   }
@@ -109,8 +113,20 @@ export function useBookingForm(options: UseBookingFormOptions) {
     editingBookingId.value = null;
     clearFeedback();
 
+    const startMin = parseTimeToMinutes(slotStart);
+    const candidate1h = formatMinutesToTime(Math.min(startMin + 60, WORKDAY_END_MINUTES));
+    const candidate30m = formatMinutesToTime(Math.min(startMin + 30, WORKDAY_END_MINUTES));
+
     start.value = slotStart;
-    
+    const conflicts1h =
+      startMin + 60 <= WORKDAY_END_MINUTES
+        ? findConflictingBooking(
+            {date: selectedDate.value, start: slotStart, end: candidate1h},
+            bookings.value,
+          )
+        : true;
+
+    end.value = conflicts1h ? candidate30m : candidate1h;
     isDraftActive.value = true;
     focusEditor();
   }
@@ -164,6 +180,9 @@ export function useBookingForm(options: UseBookingFormOptions) {
 
   watch([isLoading, selectedDate], ([loading, date]) => {
     if (!loading && mode.value === 'create' && seededDate.value !== date) {
+      if (!conflictState.value) {
+        pickDefaultSlot();
+      }
       seededDate.value = date;
     }
   });
