@@ -5,7 +5,7 @@ import {
   isValidDateString,
   parseTimeToMinutes,
 } from '@/utils/dateTime';
-import type {Booking, BookingInput} from './booking';
+import type { Booking, BookingInput } from './booking';
 import {
   MAX_DURATION_MINUTES,
   MAX_TITLE_LENGTH,
@@ -98,7 +98,7 @@ export function validateBooking(
   input: BookingInput,
   options: ValidateBookingOptions,
 ): ValidationResult {
-  const {existingBookings, excludeId, originalBooking, now = new Date()} = options;
+  const { existingBookings, excludeId, originalBooking, now = new Date() } = options;
   const issues: ValidationIssue[] = [];
   const todayStr = formatLocalDate(now);
   const nowMinutes = getMinutesOfDay(now);
@@ -109,7 +109,7 @@ export function validateBooking(
       field: 'date',
       message: 'Choose a valid calendar date.',
     });
-    return {valid: false, issues};
+    return { valid: false, issues };
   }
 
   const trimmedTitle = input.title?.trim() ?? '';
@@ -152,7 +152,7 @@ export function validateBooking(
   }
 
   if (!Number.isFinite(startMin) || !Number.isFinite(endMin)) {
-    return {valid: false, issues};
+    return { valid: false, issues };
   }
 
   if (startMin < WORKDAY_START_MINUTES || startMin > WORKDAY_END_MINUTES) {
@@ -240,7 +240,7 @@ export function suggestNextAvailableSlot(
   existingBookings: Booking[],
   now: Date = new Date(),
   preferredDuration = 60,
-): {start: string; end: string} {
+): { start: string; end: string } {
   const todayStr = formatLocalDate(now);
   let earliest = WORKDAY_START_MINUTES;
 
@@ -254,8 +254,8 @@ export function suggestNextAvailableSlot(
     for (let s = earliest; s + duration <= WORKDAY_END_MINUTES; s += 30) {
       const start = formatMinutesToTime(s);
       const end = formatMinutesToTime(s + duration);
-      if (!findConflictingBooking({date: dateStr, start, end}, existingBookings)) {
-        return {start, end};
+      if (!findConflictingBooking({ date: dateStr, start, end }, existingBookings)) {
+        return { start, end };
       }
     }
   }

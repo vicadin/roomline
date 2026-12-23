@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import {computed} from 'vue';
-import {AlertCircle, CalendarPlus, RefreshCw} from '@lucide/vue';
-import {SLOT_STEP_MINUTES, WORKDAY_END_MINUTES, WORKDAY_START_MINUTES} from '@/model/constants';
+import { computed } from 'vue';
+import { AlertCircle, CalendarPlus, RefreshCw } from '@lucide/vue';
+import { SLOT_STEP_MINUTES, WORKDAY_END_MINUTES, WORKDAY_START_MINUTES } from '@/model/constants';
 import {
   formatDuration,
   formatLocalDate,
@@ -36,7 +36,7 @@ const emit = defineEmits<{
 }>();
 
 const slots = computed(() => {
-  const list: Array<{time: string; minutes: number; isHour: boolean; isPast: boolean}> = [];
+  const list: Array<{ time: string; minutes: number; isHour: boolean; isPast: boolean }> = [];
   for (let i = 0; i < TOTAL_SLOTS; i++) {
     const minutes = WORKDAY_START_MINUTES + i * SLOT_STEP_MINUTES;
     const time = formatMinutesToTime(minutes);
@@ -70,8 +70,7 @@ const bookingBlocks = computed(() => {
     const durationMin = Math.max(0, endMin - startMin);
     const top = ((clampedStart - WORKDAY_START_MINUTES) / SLOT_STEP_MINUTES) * SLOT_HEIGHT;
     const height = ((clampedEnd - clampedStart) / SLOT_STEP_MINUTES) * SLOT_HEIGHT;
-    const isPastBooking =
-      false || (isToday.value && endMin <= getMinutesOfDay(props.now));
+    const isPastBooking = false || (isToday.value && endMin <= getMinutesOfDay(props.now));
     return {
       booking,
       top: top + 2,
@@ -179,7 +178,7 @@ function isRangeCovered(slotStartMinutes: number): boolean {
 
       <div class="overflow-x-auto">
         <div class="relative min-w-[360px] py-4 pl-16 pr-3 sm:pl-20 sm:pr-5">
-          <div class="relative" :style="{height: `${GRID_HEIGHT}px`}">
+          <div class="relative" :style="{ height: `${GRID_HEIGHT}px` }">
             <button
               v-for="(slot, idx) in slots"
               :key="slot.time"
@@ -225,7 +224,7 @@ function isRangeCovered(slotStartMinutes: number): boolean {
 
             <div
               class="pointer-events-none absolute inset-x-0 border-t border-line"
-              :style="{top: `${GRID_HEIGHT}px`}"
+              :style="{ top: `${GRID_HEIGHT}px` }"
             >
               <span
                 class="absolute -left-16 -top-2.5 w-14 pr-2.5 text-right font-mono text-xs font-medium text-ink-secondary tabular-nums sm:-left-20 sm:w-18"
@@ -310,7 +309,7 @@ function isRangeCovered(slotStartMinutes: number): boolean {
               v-if="currentTimeOffset !== null"
               aria-hidden="true"
               class="pointer-events-none absolute inset-x-0 z-30 flex items-center"
-              :style="{top: `${currentTimeOffset}px`}"
+              :style="{ top: `${currentTimeOffset}px` }"
             >
               <span
                 class="absolute -left-16 w-14 rounded bg-accent px-1.5 py-0.5 text-center font-mono text-[10px] font-medium leading-none text-white tabular-nums sm:-left-[74px] sm:w-[54px]"

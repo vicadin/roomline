@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {AlertCircle, CheckCircle2, Info, X} from '@lucide/vue';
-import type {ToastMessage} from '@/composables/useBookings';
+import { AlertCircle, CheckCircle2, Info, X } from '@lucide/vue';
+import type { ToastMessage } from '@/composables/useBookings';
 
 defineProps<{
   toast: ToastMessage | null;

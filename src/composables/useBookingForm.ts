@@ -1,14 +1,14 @@
-import {computed, nextTick, ref, watch, type Ref} from 'vue';
-import type {Booking} from '@/model/booking';
-import {WORKDAY_END_MINUTES} from '@/model/constants';
+import { computed, nextTick, ref, watch, type Ref } from 'vue';
+import type { Booking } from '@/model/booking';
+import { WORKDAY_END_MINUTES } from '@/model/constants';
 import {
   findConflictingBooking,
   isPastDate,
   suggestNextAvailableSlot,
   validateBooking,
 } from '@/model/validation';
-import {formatMinutesToTime, parseTimeToMinutes} from '@/utils/dateTime';
-import type {ConflictState} from './useBookings';
+import { formatMinutesToTime, parseTimeToMinutes } from '@/utils/dateTime';
+import type { ConflictState } from './useBookings';
 
 export interface UseBookingFormOptions {
   selectedDate: Ref<string>;
@@ -92,11 +92,11 @@ export function useBookingForm(options: UseBookingFormOptions) {
   function focusEditor(): void {
     void nextTick(() => {
       if (window.innerWidth < 1024) {
-        focusContainer?.value?.scrollIntoView({behavior: 'smooth', block: 'start'});
+        focusContainer?.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
       const titleInput = document.getElementById('booking-title') as HTMLInputElement | null;
       if (titleInput && !titleInput.disabled) {
-        titleInput.focus({preventScroll: true});
+        titleInput.focus({ preventScroll: true });
       }
     });
   }
@@ -121,7 +121,7 @@ export function useBookingForm(options: UseBookingFormOptions) {
     const conflicts1h =
       startMin + 60 <= WORKDAY_END_MINUTES
         ? findConflictingBooking(
-            {date: selectedDate.value, start: slotStart, end: candidate1h},
+            { date: selectedDate.value, start: slotStart, end: candidate1h },
             bookings.value,
           )
         : true;

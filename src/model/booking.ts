@@ -1,4 +1,4 @@
-import {formatMinutesToTime, parseTimeToMinutes} from '@/utils/dateTime';
+import { formatMinutesToTime, parseTimeToMinutes } from '@/utils/dateTime';
 import {
   MIN_DURATION_MINUTES,
   SLOT_STEP_MINUTES,

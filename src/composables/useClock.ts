@@ -1,4 +1,4 @@
-import {onBeforeUnmount, onMounted, ref} from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 export function useClock() {
   const now = ref(new Date());
@@ -16,5 +16,5 @@ export function useClock() {
     }
   });
 
-  return {now};
+  return { now };
 }

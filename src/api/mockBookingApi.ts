@@ -4,10 +4,14 @@ import {
   type BookingInput,
   type BookingUpdateInput,
 } from '@/model/booking';
-import {MIN_DURATION_MINUTES, WORKDAY_END_MINUTES, WORKDAY_START_MINUTES} from '@/model/constants';
-import {findConflictingBooking, validateBooking} from '@/model/validation';
-import {formatLocalDate, formatMinutesToTime, shiftDate} from '@/utils/dateTime';
-import {ApiError, type BookingApiClient} from './types';
+import {
+  MIN_DURATION_MINUTES,
+  WORKDAY_END_MINUTES,
+  WORKDAY_START_MINUTES,
+} from '@/model/constants';
+import { findConflictingBooking, validateBooking } from '@/model/validation';
+import { formatLocalDate, formatMinutesToTime, shiftDate } from '@/utils/dateTime';
+import { ApiError, type BookingApiClient } from './types';
 
 const STORAGE_KEY = 'roomline.bookings.v1';
 
@@ -148,7 +152,7 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
     async getBookings(date: string): Promise<Booking[]> {
       await delay(latencyMs);
       const items = loadStore().filter((b) => b.date === date);
-      return sortBookings(items).map((b) => ({...b}));
+      return sortBookings(items).map((b) => ({ ...b }));
     },
 
     async createBooking(input: BookingInput): Promise<Booking> {
@@ -169,11 +173,11 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
         date: input.date,
         start: input.start,
         end: input.end,
-        ...(trimmedTitle ? {title: trimmedTitle} : {}),
+        ...(trimmedTitle ? { title: trimmedTitle } : {}),
       };
 
       saveStore([...items, created]);
-      return {...created};
+      return { ...created };
     },
 
     async updateBooking(id: string, patch: BookingUpdateInput): Promise<Booking> {
@@ -214,13 +218,13 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
         date: nextInput.date,
         start: nextInput.start,
         end: nextInput.end,
-        ...(trimmedTitle ? {title: trimmedTitle} : {}),
+        ...(trimmedTitle ? { title: trimmedTitle } : {}),
       };
 
       const nextStore = [...items];
       nextStore[index] = updated;
       saveStore(nextStore);
-      return {...updated};
+      return { ...updated };
     },
 
     async deleteBooking(id: string): Promise<void> {
@@ -246,7 +250,7 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
       const items = loadStore();
 
       const preferredConflict = findConflictingBooking(
-        {date, start: preferredStart, end: preferredEnd},
+        { date, start: preferredStart, end: preferredEnd },
         items,
       );
 
@@ -259,7 +263,7 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
           for (let m = WORKDAY_START_MINUTES; m + duration <= WORKDAY_END_MINUTES; m += 30) {
             const s = formatMinutesToTime(m);
             const e = formatMinutesToTime(m + duration);
-            if (!findConflictingBooking({date, start: s, end: e}, items)) {
+            if (!findConflictingBooking({ date, start: s, end: e }, items)) {
               targetStart = s;
               targetEnd = e;
               found = true;
@@ -280,7 +284,7 @@ export function createMockBookingApi(options: MockBookingApiOptions = {}): Booki
       };
 
       saveStore([...items, injected]);
-      return {...injected};
+      return { ...injected };
     },
   };
 }

@@ -1,23 +1,15 @@
 <script setup lang="ts">
-import {computed, ref, watch} from 'vue';
-import {AlertCircle, Loader2, Trash2} from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
+import { AlertCircle, Loader2, Trash2 } from '@lucide/vue';
 import {
   formatPresetLabel,
   getEndTimeOptions,
   getStartTimeOptions,
   type Booking,
 } from '@/model/booking';
-import {DURATION_PRESETS, MAX_TITLE_LENGTH, WORKDAY_END_MINUTES} from '@/model/constants';
-import {
-  isPastDate,
-  isPastSlot,
-  type ValidationResult,
-} from '@/model/validation';
-import {
-  formatDuration,
-  formatFullDate,
-  parseTimeToMinutes,
-} from '@/utils/dateTime';
+import { DURATION_PRESETS, MAX_TITLE_LENGTH, WORKDAY_END_MINUTES } from '@/model/constants';
+import { isPastDate, isPastSlot, type ValidationResult } from '@/model/validation';
+import { formatDuration, formatFullDate, parseTimeToMinutes } from '@/utils/dateTime';
 
 const props = defineProps<{
   mode: 'create' | 'edit';
@@ -123,7 +115,6 @@ function onSubmit(): void {
 function onConfirmDelete(): void {
   emit('delete');
 }
-
 </script>
 
 <template>

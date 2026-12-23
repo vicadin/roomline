@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {Plus} from '@lucide/vue';
+import { Plus } from '@lucide/vue';
 
 defineProps<{
   canCreate: boolean;
@@ -12,7 +12,9 @@ const emit = defineEmits<{
 
 <template>
   <header class="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-sm">
-    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+    <div
+      class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8"
+    >
       <a
         href="#schedule"
         class="font-display text-lg font-bold tracking-[-0.025em] text-ink whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:rounded-sm"

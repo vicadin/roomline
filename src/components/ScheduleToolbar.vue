@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import {computed} from 'vue';
-import {Calendar, ChevronLeft, ChevronRight} from '@lucide/vue';
+import { computed } from 'vue';
+import { Calendar, ChevronLeft, ChevronRight } from '@lucide/vue';
 
 const props = defineProps<{
   selectedDate: string;
@@ -77,6 +77,5 @@ function onDateInput(event: Event): void {
         Today
       </button>
     </div>
-
   </section>
 </template>

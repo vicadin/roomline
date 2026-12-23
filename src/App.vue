@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import {computed, ref} from 'vue';
+import { computed, ref } from 'vue';
 import AppHeader from '@/components/AppHeader.vue';
 import BookingForm from '@/components/BookingForm.vue';
 import DayTimeline from '@/components/DayTimeline.vue';
 import ScheduleToolbar from '@/components/ScheduleToolbar.vue';
 import ToastNotification from '@/components/ToastNotification.vue';
-import {useBookingForm} from '@/composables/useBookingForm';
-import {useBookings} from '@/composables/useBookings';
-import {useClock} from '@/composables/useClock';
-import {getTotalBookedMinutes} from '@/model/booking';
-import {ROOM_META, ROOM_NAME, WORKDAY_END, WORKDAY_START} from '@/model/constants';
-import {formatDuration, formatLocalDate, shiftDate} from '@/utils/dateTime';
+import { useBookingForm } from '@/composables/useBookingForm';
+import { useBookings } from '@/composables/useBookings';
+import { useClock } from '@/composables/useClock';
+import { getTotalBookedMinutes } from '@/model/booking';
+import { ROOM_META, ROOM_NAME, WORKDAY_END, WORKDAY_START } from '@/model/constants';
+import { formatDuration, formatLocalDate, shiftDate } from '@/utils/dateTime';
 
-const {now} = useClock();
+const { now } = useClock();
 const todayDate = computed(() => formatLocalDate(now.value));
 const isSimulatingConflict = ref(false);
 const formContainerRef = ref<HTMLElement | null>(null);
@@ -35,7 +35,7 @@ const {
   updateBooking,
   deleteBooking,
   simulateConcurrentBooking,
-} = useBookings({now});
+} = useBookings({ now });
 
 const form = useBookingForm({
   selectedDate,

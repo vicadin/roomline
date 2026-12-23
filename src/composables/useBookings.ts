@@ -1,12 +1,12 @@
-import {onScopeDispose, ref, watch, type Ref} from 'vue';
-import {ApiError, bookingApi, type BookingApiClient} from '@/api';
+import { onScopeDispose, ref, watch, type Ref } from 'vue';
+import { ApiError, bookingApi, type BookingApiClient } from '@/api';
 import {
   sortBookings,
   type Booking,
   type BookingInput,
   type BookingUpdateInput,
 } from '@/model/booking';
-import {formatLocalDate} from '@/utils/dateTime';
+import { formatLocalDate } from '@/utils/dateTime';
 
 export type ToastTone = 'success' | 'info' | 'error';
 
@@ -55,7 +55,7 @@ export function useBookings(options: UseBookingsOptions = {}) {
   function showToast(text: string, tone: ToastTone = 'info'): void {
     if (toastTimer) clearTimeout(toastTimer);
     toastSeq += 1;
-    toast.value = {id: toastSeq, tone, text};
+    toast.value = { id: toastSeq, tone, text };
     toastTimer = setTimeout(() => {
       toast.value = null;
     }, 4500);
@@ -116,7 +116,7 @@ export function useBookings(options: UseBookingsOptions = {}) {
       clearFeedback();
       void fetchBookings(nextDate, 'initial');
     },
-    {immediate: true},
+    { immediate: true },
   );
 
   async function retryLoad(): Promise<void> {
@@ -133,7 +133,7 @@ export function useBookings(options: UseBookingsOptions = {}) {
         bookings.value = sortBookings([...bookings.value, created]);
       }
       showToast(`Booked ${created.start}–${created.end}`, 'success');
-      return {ok: true, booking: created};
+      return { ok: true, booking: created };
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         conflictState.value = {
@@ -141,12 +141,12 @@ export function useBookings(options: UseBookingsOptions = {}) {
           conflictingBooking: err.conflictingBooking,
         };
         await fetchBookings(selectedDate.value, 'refresh');
-        return {ok: false, conflict: true};
+        return { ok: false, conflict: true };
       }
 
       serverError.value =
         err instanceof Error ? err.message : 'Could not save booking. Please try again.';
-      return {ok: false};
+      return { ok: false };
     } finally {
       isSubmitting.value = false;
     }
@@ -166,7 +166,7 @@ export function useBookings(options: UseBookingsOptions = {}) {
         bookings.value = bookings.value.filter((item) => item.id !== id);
       }
       showToast(`Updated ${updated.start}–${updated.end}`, 'success');
-      return {ok: true, booking: updated};
+      return { ok: true, booking: updated };
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         conflictState.value = {
@@ -174,18 +174,18 @@ export function useBookings(options: UseBookingsOptions = {}) {
           conflictingBooking: err.conflictingBooking,
         };
         await fetchBookings(selectedDate.value, 'refresh');
-        return {ok: false, conflict: true};
+        return { ok: false, conflict: true };
       }
 
       if (err instanceof ApiError && err.status === 404) {
         serverError.value = err.message;
         await fetchBookings(selectedDate.value, 'refresh');
-        return {ok: false};
+        return { ok: false };
       }
 
       serverError.value =
         err instanceof Error ? err.message : 'Could not update booking. Please try again.';
-      return {ok: false};
+      return { ok: false };
     } finally {
       isSubmitting.value = false;
     }
